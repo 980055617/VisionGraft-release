@@ -1,0 +1,112 @@
+# Unity (including MR/UWP) standard ignores
+
+# Unity generated local caches
+/[Ll]ibrary/
+/[Tt]emp/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emory[Cc]aptures/
+/[Rr]ecordings/
+/.utmp/
+/TempAssembly.dll
+
+# Build outputs (keep sources, ignore artifacts)
+/[Bb]uild/
+/[Bb]uilds/
+/[Aa]pp/
+/[Bb]in/
+/[Oo]bj/
+/[Ii]l2CppOutputProject/
+**/il2cpp_cache/
+
+# Build stamp written by AndroidBuilder for trials.csv app_build (changes every build)
+Assets/Resources/build_info.txt
+Assets/Resources/build_info.txt.meta
+
+# Addressables generated content
+Assets/AddressableAssetsData/*/*.bin*
+Assets/AddressableAssetsData/link.xml
+Assets/StreamingAssets/aa/
+
+# Visual Studio / Rider / IDE
+.vs/
+.idea/
+.vscode/
+*.sln
+*.csproj
+*.unityproj
+*.user
+*.userprefs
+*.suo
+*.tmp
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.sln.iml
+
+# UWP / HoloLens export artifacts
+AppPackages/
+BundleArtifacts/
+GeneratedProjects/
+*.appx
+*.appxsym
+*.appxupload
+*.appxbundle
+*.msix
+*.msixbundle
+*.msixupload
+*.msixsym
+*.pri
+*.winmd
+*.vcxproj*
+*.vcproj
+*.filters
+*.csproj.user
+
+# Android/Gradle (if used)
+.gradle/
+gradle/
+*.apk
+*.aab
+
+# OS files
+.DS_Store
+Thumbs.db
+*.lnk
+
+# Asset Store tools
+Assets/AssetStoreTools*
+
+# saving code assistants settings
+.codex/
+.gemini/
+
+
+# Docs/ は丸ごとリポジトリに入れない（2026-09-11〜）。手元には残す。
+# 作業記録・週次・bundle 生成側との共有フォルダ（bundle-shared/ はフォルダごとコピーで同期する）
+# もここに含まれる。それ以前の履歴には残っている。
+/[Dd]ocs/
+
+# bundle はリポジトリに入れない。1 個 100MB 級で、生成側（Python プロジェクト）が
+# 正本を持っているため。手元には置くが git では追わない。
+# 例外は bundle.svb のみ（最小サイズの動作確認用）。
+/Assets/StreamingAssets/*.svb
+/Assets/StreamingAssets/*.svb.meta
+!/Assets/StreamingAssets/bundle.svb
+!/Assets/StreamingAssets/bundle.svb.meta
+
+# 共有フォルダはそのまま相手に渡すので、生成物を混ぜない（Docs/ 自体は上で ignore 済み。
+# 解析スクリプトを走らせると Docs 配下にも出るので、コピーして渡す前に消す目印として残す）
+Docs/**/__pycache__/
+
+# --- 公開版（VisionGraft-release）で足したもの ---
+# bundle は同梱しない（上の bundle.svb の例外を打ち消す）
+/Assets/StreamingAssets/*.svb
+/Assets/StreamingAssets/*.svb.meta
+# ログ
+/*.log
+/.scratch/

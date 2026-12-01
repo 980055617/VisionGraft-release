@@ -1,0 +1,119 @@
+using UnityEngine;
+
+public partial class StreamingStereoVideoPlayer : MonoBehaviour
+{
+    // Depends on: joint smoothing cache and skeleton index metadata
+    // Provides: joint validity helpers, midpoint/head fallback, smoothing and depth disambiguation
+
+    private bool TryGetMidPoint(Vector3[] jointsWorld, byte[] vis, int idxA, int idxB, out Vector3 mid)
+    {
+        mid = Vector3.zero;
+        if (!TrackedJointPoints.TryGet(jointsWorld, vis, idxA, out Vector3 a) || !TrackedJointPoints.TryGet(jointsWorld, vis, idxB, out Vector3 b))
+        {
+            return false;
+        }
+
+        mid = (a + b) * 0.5f;
+        return true;
+    }
+
+
+    private void SmoothJointsWorld(uint trackId, Vector3[] jointsWorld, byte[] vis, float alphaOverride = -1f)
+    {
+        if (jointsWorld == null || vis == null || jointsWorld.Length == 0)
+        {
+            return;
+        }
+
+        if (!smoothedJointsByTrack.TryGetValue(trackId, out Vector3[] smoothed) || smoothed == null || smoothed.Length != jointsWorld.Length)
+        {
+            smoothed = new Vector3[jointsWorld.Length];
+            for (int i = 0; i < jointsWorld.Length; i++)
+            {
+                smoothed[i] = jointsWorld[i];
+            }
+            smoothedJointsByTrack[trackId] = smoothed;
+            return;
+        }
+
+        float a = alphaOverride >= 0f ? Mathf.Clamp01(alphaOverride) : Mathf.Clamp01(jointSmoothingAlpha);
+        for (int i = 0; i < jointsWorld.Length; i++)
+        {
+            if (i >= vis.Length || vis[i] == 0)
+            {
+                jointsWorld[i] = smoothed[i];
+                continue;
+            }
+
+            Vector3 next = Vector3.Lerp(smoothed[i], jointsWorld[i], a);
+            smoothed[i] = next;
+            jointsWorld[i] = next;
+        }
+    }
+
+
+    private void ApplyYawDepthDisambiguation(Vector3[] jointsWorld, byte[] vis, SkeletonIndices idx, Transform root, Vector3 camOrigin, float blendOverride = -1f)
+    {
+        if (jointsWorld == null || vis == null || root == null)
+        {
+            return;
+        }
+
+        float blend = blendOverride >= 0f ? Mathf.Clamp01(blendOverride) : Mathf.Clamp01(YawDepthBlend);
+        float baseOffset = Mathf.Max(0f, YawDepthOffsetMeters) * blend;
+        if (baseOffset <= 0.0001f)
+        {
+            return;
+        }
+
+        Vector3 viewAxis = camOrigin - root.position;
+        if (viewAxis.sqrMagnitude < 0.000001f)
+        {
+            return;
+        }
+        viewAxis.Normalize(); // Toward camera.
+
+        Vector3 right = root.right;
+        if (right.sqrMagnitude < 0.000001f)
+        {
+            return;
+        }
+        right.Normalize();
+
+        // Positive means camera is more on model-right side: right joints should be closer.
+        float sideSign = Mathf.Sign(Vector3.Dot(viewAxis, right));
+        if (Mathf.Abs(sideSign) < 0.5f)
+        {
+            return;
+        }
+
+        ApplySideDepthOffset(jointsWorld, vis, idx.rightShoulder, viewAxis * (baseOffset * sideSign));
+        ApplySideDepthOffset(jointsWorld, vis, idx.rightElbow, viewAxis * (baseOffset * sideSign));
+        ApplySideDepthOffset(jointsWorld, vis, idx.rightWrist, viewAxis * (baseOffset * sideSign));
+        ApplySideDepthOffset(jointsWorld, vis, idx.rightHip, viewAxis * (baseOffset * sideSign));
+        ApplySideDepthOffset(jointsWorld, vis, idx.rightKnee, viewAxis * (baseOffset * sideSign));
+        ApplySideDepthOffset(jointsWorld, vis, idx.rightAnkle, viewAxis * (baseOffset * sideSign));
+        ApplySideDepthOffset(jointsWorld, vis, idx.rightFoot, viewAxis * (baseOffset * sideSign));
+
+        ApplySideDepthOffset(jointsWorld, vis, idx.leftShoulder, viewAxis * (-baseOffset * sideSign));
+        ApplySideDepthOffset(jointsWorld, vis, idx.leftElbow, viewAxis * (-baseOffset * sideSign));
+        ApplySideDepthOffset(jointsWorld, vis, idx.leftWrist, viewAxis * (-baseOffset * sideSign));
+        ApplySideDepthOffset(jointsWorld, vis, idx.leftHip, viewAxis * (-baseOffset * sideSign));
+        ApplySideDepthOffset(jointsWorld, vis, idx.leftKnee, viewAxis * (-baseOffset * sideSign));
+        ApplySideDepthOffset(jointsWorld, vis, idx.leftAnkle, viewAxis * (-baseOffset * sideSign));
+        ApplySideDepthOffset(jointsWorld, vis, idx.leftFoot, viewAxis * (-baseOffset * sideSign));
+    }
+
+
+    private static void ApplySideDepthOffset(Vector3[] jointsWorld, byte[] vis, int idx, Vector3 offset)
+    {
+        if (idx < 0 || idx >= jointsWorld.Length || idx >= vis.Length || vis[idx] == 0)
+        {
+            return;
+        }
+
+        jointsWorld[idx] += offset;
+    }
+
+}
+
