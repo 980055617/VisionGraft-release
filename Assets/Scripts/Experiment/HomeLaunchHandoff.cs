@@ -1,7 +1,7 @@
 // Home シーンから「自由に見る」で入ったことを、次のシーンのプレイヤーへ伝える受け渡し口。
 //
-// TestScene の showBundlePickerOnStart は **0（出さない）** で焼き込まれている。
-// バッチ実行と EditMode テストが TestScene を開くので、ここを 1 にすると
+// ViewerScene の showBundlePickerOnStart は **0（出さない）** で焼き込まれている。
+// バッチ実行と EditMode テストが ViewerScene を開くので、ここを 1 にすると
 // ピッカーが選択待ちで止まってしまう。だからシーンの値は変えず、
 // Home から来たときだけ実行時に上書きする。
 //

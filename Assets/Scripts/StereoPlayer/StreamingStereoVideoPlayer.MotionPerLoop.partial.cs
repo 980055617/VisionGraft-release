@@ -8,7 +8,7 @@ using UnityEngine;
 //      1 つをくじで選んで動かす。動ける track が居なければ、居る tick まで待つ（周が終わるまで居なければその周は動かない）
 //   3. 一時停止・Motion OFF から戻った直後の 2 秒（ResumeGraceSeconds）は動かさない（戻したらすぐまた止まる、を避ける。今までと同じ）
 // 練習（チュートリアル）は短い動画で必ず 1 回見せるので、今までの秒数の時計のまま（ApplyPendingExperimentTrialRequest で OFF にする）。
-// 実験の TrialScene で ON（シーンの値）。コードの既定は OFF（自由に見る TestScene・バッチは今までどおり）。
+// 実験の TrialScene で ON（シーンの値）。コードの既定は OFF（自由に見る ViewerScene・バッチは今までどおり）。
 public partial class StreamingStereoVideoPlayer
 {
     [Header("Random Motion: once per loop (2026-10-23)")]

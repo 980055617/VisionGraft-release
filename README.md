@@ -17,6 +17,15 @@ A stereo video player for Meta Quest. It loads a `.svb` bundle (stereo video + p
 2. Unity Hub で 6000.0.60f1 を使って開きます。
 3. 再生するには `.svb` を `Assets/StreamingAssets/` に置きます（この公開版には入っていません）。
 
+## シーン
+
+| シーン | 内容 |
+|---|---|
+| `HomeScene` | 起動直後の入口。「自由に見る」と「被験者実験」を選びます |
+| `ViewerScene` | bundle を選んで自由に見ます（「自由に見る」の行き先） |
+| `ExperimentScene` | 被験者実験の進行（パネル・順番・記録）。決まった 6 本の bundle を前提にしていて、それらは同梱していません |
+| `TrialScene` | 被験者実験の試行ごとに読み込む動画のプレイヤー |
+
 ## この公開版に入っていないもの
 
 ### bundle（`.svb`）
@@ -33,7 +42,7 @@ A stereo video player for Meta Quest. It loads a `.svb` bundle (stereo video + p
 
 ### 外部のモデル
 
-再配布できないライセンスのモデルは入れていません。`Assets/Resources/Models/model_index.txt` には番号が残っていますが、対応する prefab はありません（読み込み時に `[Model] 読めません` の警告を出して飛ばします）。外部のモデルを入手して入れても、この番号の prefab（骨の対応付けを含む）は同梱していないため、そのままでは使えません。
+外部のモデルは入れていません。`Assets/Resources/Models/model_index.txt` には番号が残っていますが、対応する prefab はありません（読み込み時に `[Model] 読めません` の警告を出して飛ばします）。外部のモデルを入手して入れても、この番号の prefab（骨の対応付けを含む）は同梱していないため、そのままでは使えません。
 
 | 番号 | 元のモデル |
 |---|---|
@@ -43,6 +52,7 @@ A stereo video player for Meta Quest. It loads a `.svb` bundle (stereo video + p
 | Animal 01〜26・28〜51 | 別途購入した動物モデル集 |
 | Animal 27 | Unity Asset Store の犬のモデル |
 | Else 00〜05 | Unity Asset Store のボール |
+| Else 06 | 機関車「2ТЭ116УД」（Leafia dev.、CC BY 4.0）: https://sketchfab.com/3d-models/2116-dba7a07e293d41a4922ea00bcbfbe804 |
 | Else 07〜15 | Unity Asset Store の車 |
 
 人のジェスチャの動き（`Assets/Animations/InteractiveMotion/Human`）も Mixamo のため入れていません。
@@ -60,8 +70,8 @@ A stereo video player for Meta Quest. It loads a `.svb` bundle (stereo video + p
 
 ## 入っているモデル
 
-- Meshy で作ったモデル（Human 17〜20、Animal 00・52〜55、Else 16〜27）。作者のアカウント（有料プラン）で生成したものです。Else 26・27 のボールは計算で作ったモデルです。
-- 機関車（Else 06）: Sketchfab の CC BY 4.0 のモデルです。クレジットは `THIRD_PARTY_NOTICES.md` にあります。
+- Meshy で作ったモデル（Human 17〜20、Animal 00・52〜55、Else 16〜25）。作者のアカウント（有料プラン）で生成したものです。
+- Else 26・27 のボール（バレー・野球）: 計算で作ったモデルです（名前に Meshy と付いていますが、Meshy では生成していません）。
 
 ## ライセンス
 

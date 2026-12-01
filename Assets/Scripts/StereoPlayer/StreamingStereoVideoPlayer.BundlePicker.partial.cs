@@ -533,7 +533,7 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
     }
 
     // 起点はコードで決める。Inspector の公開フィールドにしていたが、**シーンの serialize 値が
-    // コードの既定を黙って上書きする**ので事故になっていた（2026-08-28）。実際 TestScene /
+    // コードの既定を黙って上書きする**ので事故になっていた（2026-08-28）。実際 ViewerScene /
     // TrialScene には persistentDataPath
     // （/storage/emulated/0/Android/data/<package>/files）が焼き込まれていて、
     // コードに書いてある "/storage/emulated/0" は一度も効いていなかった。

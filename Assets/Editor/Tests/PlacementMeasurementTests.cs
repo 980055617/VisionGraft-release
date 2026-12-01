@@ -10,14 +10,14 @@ using UnityEngine.Video;
 // アサートは最小限で、目的はログを取ること（大きさと位置のどちらがどれだけずれているかの把握）。
 public class PlacementMeasurementTests
 {
-    private const string TestScenePath = "Assets/Scenes/TestScene.unity";
+    private const string ViewerScenePath = "Assets/Scenes/ViewerScene.unity";
     private const int TargetFrame = 2100;
 
     [UnityTest]
     [Timeout(300000)]
     public IEnumerator MeasurePlacementAgainstBundleBBox()
     {
-        EditorSceneManager.OpenScene(TestScenePath, OpenSceneMode.Single);
+        EditorSceneManager.OpenScene(ViewerScenePath, OpenSceneMode.Single);
         yield return new EnterPlayMode();
 
         string failure = null;
@@ -27,7 +27,7 @@ public class PlacementMeasurementTests
         VideoPlayer videoPlayer = player != null ? player.GetComponent<VideoPlayer>() : null;
         if (player == null || videoPlayer == null)
         {
-            failure = "TestScene did not create StreamingStereoVideoPlayer and VideoPlayer.";
+            failure = "ViewerScene did not create StreamingStereoVideoPlayer and VideoPlayer.";
         }
         else
         {

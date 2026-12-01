@@ -282,7 +282,7 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
     // **実験中（参加者の試行・練習・実験者のデバッグ）は Settings を出さない**（2026-10-30 ユーザー「settingはもう使わないので，
     // チュートリアルから外し，実験でも表示しない」）。中身の Motion（置換ありの切り替え）と Screen Dist（画面までの距離）は
     // どちらも参加者に触らせない。Display / Home と同じく、作らず、prefab 由来のボタンは BindRuntimeControlsUi で非アクティブにする。
-    // 自由に見るとき（TestScene・Home の「自由に見る」）は今までどおり出す。
+    // 自由に見るとき（ViewerScene・Home の「自由に見る」）は今までどおり出す。
     private bool ShowsSettingsButton
     {
         get { return !startedAsExperimentTrial; }

@@ -849,7 +849,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df70b8d10df207b43b9f25d353284a0c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  viewerSceneName: TestScene
+  viewerSceneName: ViewerScene
   experimentSceneName: ExperimentScene
   panelCanvasWithInteractionRayPrefab: {fileID: 3675716834162371033, guid: 19be18d74f8608a4583c4c6c4e6e8723, type: 3}
   panelDistanceMeters: 1.2

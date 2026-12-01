@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
 //                     （PC は Android から除外、ProjectSettings/QualitySettings.asset の excludedTargetPlatforms）ので、
 //                     それまでの撮影も Quest と同じ Mobile で描いていた（10/16 に [LIGHTS] で確認。-qualityLevel 1 は効かない）。
 //   -extraLights 1    シーンの Directional Light を同じ設定でもう 1 灯足す。実験は ExperimentScene に TrialScene を
-//                     Additive で読むので（ExperimentController.cs:774）、同じ設定の光が 2 灯になる。TestScene は 1 灯。
+//                     Additive で読むので（ExperimentController.cs:774）、同じ設定の光が 2 灯になる。ViewerScene は 1 灯。
 // どちらも play mode に入った最初の Tick で当てる。品質は終わるときに元へ戻す（ProjectSettings に残さない）。
 public static partial class BatchPlaybackLogger
 {

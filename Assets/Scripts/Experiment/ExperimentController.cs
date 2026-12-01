@@ -1023,7 +1023,7 @@ public sealed partial class ExperimentController : MonoBehaviour
 
     // TrialScene の Directional Light は単体で開いたとき用で、ExperimentScene の光と同じ設定（強さ 2・同じ向き）。
     // Additive で重ねると 2 灯になり、モデルが 15〜30% 明るく、明るい所が白く飛んでいた。Quest の URP では 2 灯目に
-    // 影が付かないので、モデル自身の影も埋まっていた（P01〜P13 は 2 灯で見ている。バッチの撮影は TestScene の 1 灯）。
+    // 影が付かないので、モデル自身の影も埋まっていた（P01〜P13 は 2 灯で見ている。バッチの撮影は ViewerScene の 1 灯）。
     // ベースシーンに有効な Directional Light があるときだけ試行シーン側を消す。手と controller の見た目はベースシーンに
     // あり、試行の外でも同じ光で照らすのでベース側を残す（2026-10-17 ユーザー「ライトは1でいいじゃないの」、
     // Docs/tmp/light_20261016/README.md）。

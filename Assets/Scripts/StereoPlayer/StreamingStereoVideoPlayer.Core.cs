@@ -906,7 +906,7 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
     // 1.2s で揺れは ⑧ OFF と同等まで戻り、サイズ精度と前後関係は改善したままになる。
     // 平滑化を強めても boneRatio がほとんど悪化しないのは、外れ値の ratio が均されるため。
     // **2026-10-14: 1.2 s → 0.3 s（走ってくる犬が遅れて小さくなる直し。ユーザー「0.3秒でも全然パフォーマンスは悪くないと思った」「U1-U3+0.3でいい」）。**
-    // TrialScene・TestScene の値も 0.3 にした。人にも効く。戻すときはこのコミットを revert する。
+    // TrialScene・ViewerScene の値も 0.3 にした。人にも効く。戻すときはこのコミットを revert する。
     [Min(0f)] public float projectedDepthSmoothingSeconds = 0.3f;
 
     // ⑧ の補正が、同じフレームの Else との前後関係（meta.bin の anchor_z が示す順序）を
@@ -1111,7 +1111,7 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
     // （参照点の 1f 変化 median 1.00mm 対 1.60mm、球の 1f 変化 p90 3.00mm 対 4.70mm）。
     //
     // Humanoid でない track（Animal 等）は自動的に Root にフォールバックする。
-    // **2026-10-14 夜: Hips → MeshCenter（9/9 に bundle の人の anchor_z が「見えている体の中央値」に変わったのに合わせる。ボールの埋もれの直し、Docs/tmp/depthcap_20261013/README.md の夜通しの調査）。ユーザー「人の上限なしFP1 真ん中合わせを入れてほしいけどな」。TrialScene・TestScene の値も 2。** 戻すときはこのコミットを revert する。
+    // **2026-10-14 夜: Hips → MeshCenter（9/9 に bundle の人の anchor_z が「見えている体の中央値」に変わったのに合わせる。ボールの埋もれの直し、Docs/tmp/depthcap_20261013/README.md の夜通しの調査）。ユーザー「人の上限なしFP1 真ん中合わせを入れてほしいけどな」。TrialScene・ViewerScene の値も 2。** 戻すときはこのコミットを revert する。
     public HumanDepthReferenceMode otherDepthSkeletonReference = HumanDepthReferenceMode.MeshCenter;
     // ⑨ が Else を深度方向に動かしたぶん、見かけの大きさが変わらないようスケールを合わせるか。
     //

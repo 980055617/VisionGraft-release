@@ -2,16 +2,6 @@
 
 このリポジトリに含まれる、作者以外のものとそのライセンスです。ここに挙げたものは `LICENSE`（MIT）の対象外で、それぞれのライセンスに従います。
 
-## モデル
-
-### 2ТЭ116УД（ディーゼル機関車）
-
-- ファイル: `Assets/Resources/Models/Else/Sources/DieselLocomotive.glb`（Else 06 の prefab から参照）
-- 作者: Leafia dev.（https://sketchfab.com/Leaf_dev）
-- 出典: https://sketchfab.com/3d-models/2116-dba7a07e293d41a4922ea00bcbfbe804
-- ライセンス: CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）
-- 変更: glb ファイルは変更していません。
-
 ## ライブラリ
 
 ### UniVRM（`Packages/com.vrmc.gltf`、`Packages/com.vrmc.vrm`、0.131.0）
@@ -51,3 +41,4 @@
 ## AI で生成したモデル
 
 - `Assets/MeshyModels` と `Assets/Models/dog.fbx` のモデルは、作者が Meshy（https://www.meshy.ai）の有料プランで生成したものです。
+- ただし `Assets/MeshyModels/Models` の `Procedural_*.fbx`（Else 26・27 のボール）は、Meshy ではなく計算で作ったものです。

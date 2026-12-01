@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 
 // シーンに焼かれた displayTrackIds を空（＝全 track 表示）に戻す。
 //
-// TestScene / TrialScene の両方に [0, 1] が焼かれていた。bundle_human が
+// ViewerScene / TrialScene の両方に [0, 1] が焼かれていた。bundle_human が
 // person + ball の 2 track なので当時はこれで足りていたが、bundle_train は 8 track あり、
 // 列車は接近中 track 1 → 通過中 5 → 6 → 7 と ID が振り直される。
 // [0, 1] 固定だと f=935 以降は動かない信号柱しか表示されず「追従しない」ように見える
@@ -18,7 +18,7 @@ public static class DisplayTrackIdsReset
 {
     private static readonly string[] Scenes =
     {
-        "Assets/Scenes/TestScene.unity",
+        "Assets/Scenes/ViewerScene.unity",
         "Assets/Scenes/TrialScene.unity",
     };
 

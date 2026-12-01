@@ -76,7 +76,7 @@ public static class HomeSceneBuilder
         string[] wanted =
         {
             HomeScenePath,
-            "Assets/Scenes/TestScene.unity",
+            "Assets/Scenes/ViewerScene.unity",
             "Assets/Scenes/ExperimentScene.unity",
             "Assets/Scenes/TrialScene.unity",
         };

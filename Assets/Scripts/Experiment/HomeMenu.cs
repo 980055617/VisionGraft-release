@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 public sealed class HomeMenu : MonoBehaviour
 {
     [Header("Scenes")]
-    public string viewerSceneName = "TestScene";
+    public string viewerSceneName = "ViewerScene";
     public string experimentSceneName = "ExperimentScene";
 
     [Header("UI")]

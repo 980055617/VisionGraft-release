@@ -188,7 +188,7 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
 
     // 実験モードでは ExperimentController が試行ごとにこのシーンをロードし直し、
     // 「どの bundle をどの条件で再生するか」を ExperimentTrialHandoff に置いてくる。
-    // 通常シーン（TestScene 等）では Pending が null なので Inspector の設定で動く。
+    // 通常シーン（ViewerScene 等）では Pending が null なので Inspector の設定で動く。
     // 実験の試行として起動したか。Home へ戻るボタンの生成可否に使う。
     private bool startedAsExperimentTrial;
 
@@ -338,8 +338,8 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
         if (request == null)
         {
             // Home の「自由に見る」から来たときだけピッカーを出す。
-            // TestScene に焼き込まれた showBundlePickerOnStart は 0 のまま触らない
-            // （バッチ実行と EditMode テストが TestScene を開くので、1 にすると
+            // ViewerScene に焼き込まれた showBundlePickerOnStart は 0 のまま触らない
+            // （バッチ実行と EditMode テストが ViewerScene を開くので、1 にすると
             // ピッカーが選択待ちで止まる）。
             if (HomeLaunchHandoff.ConsumeShowBundlePicker())
             {
