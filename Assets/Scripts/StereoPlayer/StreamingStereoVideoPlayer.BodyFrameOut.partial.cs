@@ -32,6 +32,11 @@ public partial class StreamingStereoVideoPlayer
     // この秒数のうちに同じ track がまた映るなら（ちょっと出てすぐ戻る。練習の犬は f77 で右へ出て f102 に戻る）、続きは始めない。
     // 外へ歩き続けた後に戻る地点へ跳ぶより、前と同じく端で消えて戻るほうが自然なため。
     [Min(0f)] public float bodyFrameOutReturnSkipSeconds = 3f;
+    // 人・動物の続きだけ上の秒数を置き換える（2026-12-11、既定 −1 = 上と同じ。Else の続き ShouldStartElseCoastFromEdge は上のまま）。
+    // ユーザー（12-11、スライドの犬とボールの動画で端で消える版を見て）「frameoutだから，出ていくときに一瞬で消えるのは駄目じゃない？」。
+    // この動画の犬は f78〜101 の 24 フレーム（0.8 秒）だけ外に出て f102 に戻るので、3 秒では続きが始まらず端で消えていた。ボールは
+    // f177〜194 の 18 フレームで戻る・f58〜100 の 43 フレームで戻るので、共通の秒数を下げると犬と一緒にボールの振る舞いも変わる。
+    public float bodyFrameOutBodyReturnSkipSeconds = -1f;
     // 端で anchor が止まってから、この秒数のうちに track が消える出口だけで始める（本当に出ていく。実験の 3 つの出口は 5〜13 フレームで消える）。
     [Min(0.1f)] public float bodyFrameOutLeaveWithinSeconds = 1.5f;
     public bool logBodyFrameOut = true;
@@ -838,7 +843,8 @@ public partial class StreamingStereoVideoPlayer
         int numFrames = (int)metaHeader.numFrames;
         float fps = Mathf.Max(1f, ResolveMetaFps());
         int leaveWindow = Mathf.Max(1, Mathf.RoundToInt(bodyFrameOutLeaveWithinSeconds * fps));
-        int returnWindow = Mathf.RoundToInt(bodyFrameOutReturnSkipSeconds * fps);
+        float returnSkipSeconds = bodyFrameOutBodyReturnSkipSeconds >= 0f ? bodyFrameOutBodyReturnSkipSeconds : bodyFrameOutReturnSkipSeconds;
+        int returnWindow = Mathf.RoundToInt(returnSkipSeconds * fps);
         if (numFrames <= 0)
         {
             return false;

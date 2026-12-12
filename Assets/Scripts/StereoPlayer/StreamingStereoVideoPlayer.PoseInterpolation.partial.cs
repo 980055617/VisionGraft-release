@@ -110,6 +110,12 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
             return current;
         }
 
+        // 既定 OFF（2026-12-11、AnimalEdgeHold.partial.cs）: 端で姿勢を保つコマと保たないコマのあいだは補間しない（今のコマの姿勢のまま）。
+        if (IsAnimalEdgeHoldBoundary(trackId, fa, fb))
+        {
+            return current;
+        }
+
         if (centeredSmalRootFilter)
         {
             pa.globalOrient = BuildCenteredSmalGlobalOrient(fa, trackId, pa.globalOrient);
@@ -154,6 +160,12 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
                 continue;
             }
 
+            // 既定 OFF（2026-12-11）: 端で姿勢を保つコマと保たないコマを混ぜない。
+            if (IsAnimalEdgeHoldBoundary(trackId, frame, f))
+            {
+                continue;
+            }
+
             if (TryGetAnimalSmalPoseLoaded(f, trackId, out AnimalSmalPose p) && p.hasGlobalOrient && IsFinite(p.globalOrient))
             {
                 q[k + 2] = p.globalOrient;
@@ -185,6 +197,11 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
         {
             int f = frame + k;
             if (k == 0 || f < 0 || f >= (int)metaHeader.numFrames || shotBoundaries.ResolveShotIndex(f) != shot)
+            {
+                continue;
+            }
+
+            if (IsAnimalEdgeHoldBoundary(trackId, frame, f))
             {
                 continue;
             }

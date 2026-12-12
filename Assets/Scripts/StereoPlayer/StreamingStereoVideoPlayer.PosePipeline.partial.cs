@@ -284,6 +284,18 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
             smalPose = InterpolateSmalPose(obj.trackId, interpA, interpB, interpW, smalPose);
         }
 
+        // 既定 OFF（2026-12-11、AnimalEdgeHold.partial.cs）: 左右の端に掛かって出ていく間は、端に掛かる前の向きと曲げを保つ（SMAL の無いコマも埋める）。
+        if (animalHoldPoseWhileLeavingAtSide)
+        {
+            hasSmalPose = ApplyAnimalLeavingSideHold(obj, frame, hasSmalPose, ref smalPose);
+        }
+
+        // 既定 OFF（2026-12-11 15 時、AnimalEdgeHold.partial.cs）: 左右の端から入ってくる間は、初めて端から離れたコマの向きを使う。
+        if (animalHoldOrientationWhileEnteringAtSide && hasSmalPose)
+        {
+            ApplyAnimalEnteringSideOrientation(obj, frame, ref smalPose);
+        }
+
         // 10/28 夜から既定 ON（2026-10-28、AnimalLying.partial.cs、作り直した形 animalLyingPoseRemade）: 寝ている動物の脚と尾を決めた形へ寄せる（猫の動画の 0〜5 秒だけの決め打ち）。
         // FK に渡す前の写した body_pose を変えるので、⑦ はたたんだ骨で一番下を決める。表のキャッシュの回転は書き換えない。
         // その track の大きさの測り（shot の先頭の測り直し・V の最初の測り・足元の大きさの定数）が今のインスタンスで済むまではたたまない（animalLyingWaitsForSizeMeasure）。
@@ -368,6 +380,9 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
         animalPoseApplier.smalNonQuadrupedHock = smalNonQuadrupedHock;
         animalPoseApplier.smalNonQuadrupedReferencePose = smalNonQuadrupedReferencePose;
         animalPoseApplier.smalNonQuadrupedUprightRoot = smalNonQuadrupedUprightRoot;
+        // 既定 OFF（2026-12-11、修論のスライドの動画用）: anchor に置く点を頭と尾の付け根の中点に・root の位置の平滑を通さない。Core.cs の宣言を参照。
+        animalPoseApplier.anchorAtBodyMidpoint = animalAnchorAtBodyMidpoint;
+        animalPoseApplier.rootPositionUnsmoothed = animalRootPositionUnsmoothed;
         animalPoseApplier.enableAnimalKeypointAimAt = enableAnimalKeypointAimAt;
         if (enableAnimalKeypointAimAt && !loggedAnimalAimAt)
         {

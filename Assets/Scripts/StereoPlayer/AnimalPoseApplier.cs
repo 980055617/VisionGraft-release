@@ -821,6 +821,7 @@ public sealed partial class AnimalPoseApplier
         lastApplyRoot = instanceRoot;
         lastApplyPosedBones = false;
         lastApplyRanSmalFk = false;
+        hasBodyMidpointPlaced = false; // 前の Apply（別の instance・途中で戻った Apply）の値を持ち越さない
         float rootBetaScale = request.rootFilterBetaScale > 0f ? request.rootFilterBetaScale : 1f;
 
         bool hasJoints = pose.jointsWorld != null && pose.jointVis != null && pose.jointCount >= 20;
@@ -847,6 +848,7 @@ public sealed partial class AnimalPoseApplier
                 ApplyAnimalLimbAimAt(cache, pose.jointsWorld, pose.jointVis, Mathf.Clamp01(request.settings.boneApplyAlpha));
             }
 
+            KeepBodyMidpointAfterPose(instanceRoot, cache);
             ApplyGestureOverlay(cache, request);
             return;
         }
@@ -864,6 +866,7 @@ public sealed partial class AnimalPoseApplier
             ApplyAnimalLimbPose(cache, pose.jointsWorld, pose.jointVis, alpha, request.freezeAnimalDistal, pose.hasAnimalControl, pose.animalControl, tick);
         }
 
+        KeepBodyMidpointAfterPose(instanceRoot, cache);
         ApplyGestureOverlay(cache, request);
     }
 
@@ -1124,6 +1127,30 @@ public sealed partial class AnimalPoseApplier
         return cache;
     }
 
+    // animalAnchorAtBodyMidpoint・animalRootPositionUnsmoothed（2026-12-11、既定 OFF、修論のスライドの動画用）。宣言と理由は StreamingStereoVideoPlayer.Core.cs。
+    // 毎 tick 書くのは StreamingStereoVideoPlayer.PosePipeline.partial.cs。
+    public bool anchorAtBodyMidpoint;
+    public bool rootPositionUnsmoothed;
+
+    // 頭の骨と尾の付け根の骨の中点（world）。meta.bin の動物の anchor（AniMer の kp18 頭と kp7 尾の付け根の中点、D-007 で kp18 ↔ Head・kp7 ↔ Tail1）に当たる点。
+    // AlignAnimalRootToSkeleton は FK より前に呼ばれるので、骨は前の tick の姿勢（root からの相対は前の tick のまま、root と一緒に動く）。
+    internal static bool TryGetAnimalBodyMidpoint(AnimalRigCache cache, out Vector3 midpoint)
+    {
+        midpoint = default;
+        if (cache == null || cache.head == null || cache.tailBase == null)
+        {
+            return false;
+        }
+
+        midpoint = (cache.head.position + cache.tailBase.position) * 0.5f;
+        return true;
+    }
+
+    // anchorAtBodyMidpoint: 直前の AlignAnimalRootToSkeleton が中点を置いた world の位置（その時の骨の姿勢での中点を、root と一緒に動かした先）。
+    // 姿勢を当てた後に KeepBodyMidpointAfterPose が読んで消す。
+    private bool hasBodyMidpointPlaced;
+    private Vector3 bodyMidpointPlaced;
+
     private void AlignAnimalRootToSkeleton(Transform instanceRoot, AnimalRigCache cache, Vector3 skeletonRoot, bool smooth, RuntimeClock.TickContext tick, float betaScale = 1f)
     {
         if (instanceRoot == null || cache == null)
@@ -1131,11 +1158,16 @@ public sealed partial class AnimalPoseApplier
             return;
         }
 
-        Vector3 targetPosition = TrackPlacementWriter.CalculateAnchorAlignedPosition(
-            instanceRoot,
-            ResolveAnimalPlacementBone(cache),
-            skeletonRoot);
-        if (smooth)
+        Vector3 midpoint = default;
+        bool useMidpoint = anchorAtBodyMidpoint && TryGetAnimalBodyMidpoint(cache, out midpoint);
+        Vector3 rootBefore = instanceRoot.position;
+        Vector3 targetPosition = useMidpoint
+            ? rootBefore + skeletonRoot - midpoint
+            : TrackPlacementWriter.CalculateAnchorAlignedPosition(
+                instanceRoot,
+                ResolveAnimalPlacementBone(cache),
+                skeletonRoot);
+        if (smooth && !rootPositionUnsmoothed)
         {
             targetPosition = SmoothAnimalRootPosition(instanceRoot, targetPosition, tick.deltaTime, betaScale);
         }
@@ -1146,6 +1178,43 @@ public sealed partial class AnimalPoseApplier
                 targetPosition,
                 instanceRoot.rotation,
                 instanceRoot.localScale));
+        hasBodyMidpointPlaced = useMidpoint;
+        bodyMidpointPlaced = useMidpoint ? midpoint + (targetPosition - rootBefore) : default;
+    }
+
+    // anchorAtBodyMidpoint（2026-12-11）: 姿勢を当てた（FK・AimAt）後に root を平行移動し、中点を AlignAnimalRootToSkeleton が置いた位置へ戻す。
+    // 置くときの中点は前の tick の姿勢から取っているので、姿勢が変わった分（1 tick の差。リグを作った tick は bind の姿勢との差で、女性と犬の動画の
+    // f0 で 約 100 px）だけずれるため。root の位置の平滑を通しているときは、平滑の状態も同じだけずらす（次の tick の目標と食い違わせない）。
+    // ジェスチャの重ね（ApplyGestureOverlay）より前に呼ぶ（ジェスチャで体を揺らす分は root を追いかけない）。
+    private void KeepBodyMidpointAfterPose(Transform instanceRoot, AnimalRigCache cache)
+    {
+        if (!hasBodyMidpointPlaced || instanceRoot == null)
+        {
+            return;
+        }
+
+        hasBodyMidpointPlaced = false;
+        if (!TryGetAnimalBodyMidpoint(cache, out Vector3 now))
+        {
+            return;
+        }
+
+        Vector3 delta = bodyMidpointPlaced - now;
+        if (delta.sqrMagnitude < 1e-12f)
+        {
+            return;
+        }
+
+        TrackPlacementWriter.Apply(
+            instanceRoot,
+            TrackPlacementCommand.PositionOnly(
+                instanceRoot.position + delta,
+                instanceRoot.rotation,
+                instanceRoot.localScale));
+        if (!rootPositionUnsmoothed)
+        {
+            motionFilter.ShiftRootPosition(instanceRoot, delta);
+        }
     }
 
     private Vector3 SmoothAnimalRootPosition(Transform root, Vector3 targetPosition, float deltaTime, float betaScale = 1f)

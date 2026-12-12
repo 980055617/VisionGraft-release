@@ -642,6 +642,44 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
     // **2026-10-14 にユーザーが体験のため既定 ON（「U1-U3+0.3でいい」「このバージョンでいったんpushして実験用でビルドして私が体験してみる，ダメならrevertするように伝える」）。** 戻すときはこのコミットを revert する。
     public bool animalBottomClippedHeadPin = true;
 
+    // animalAnchorAtBodyMidpoint（2026-12-11、既存の欠陥の直し・既定 OFF。修論のスライドの女性と犬の動画用。Docs/tmp/thesis_slides_20261210/README.md の「12-11 未明」）:
+    //   meta.bin の動物の anchor は AniMer の kp7（尾の付け根）と kp18（頭）の 2D の中点（胴の真ん中）なのに、配置は cache.spine を anchor に置く
+    //   （AnimalPoseApplier.AlignAnimalRootToSkeleton）。SMAL の骨のリグでは cache.spine は SMAL の関節 0（骨盤、尾の付け根のすぐ前）なので、
+    //   モデル全体が頭〜尾の付け根の長さの約 4 割、頭の向きへ出る（女性と犬の動画の犬で 90〜120 px、実験 2 の 52〜55 も同じ）。
+    //   ON なら頭の骨（cache.head）と尾の付け根の骨（cache.tailBase）の中点を anchor に置き、倍率の測り直しの中心（ResolveAnchorPlacementPivotWorld）も
+    //   同じ点にする。どちらかの骨が無いリグは今のまま。10-10 の裁定役の案 F5（Docs/animal-model-consistency.md の 2026-10-10 の節）と同じ考え。
+    //   実験の版（6a62eb8）には入っていない。
+    public bool animalAnchorAtBodyMidpoint = false;
+    // animalRootPositionUnsmoothed（2026-12-11、既定 OFF。上と同じ動画用）: 動物の root の位置の平滑（AnimalMotionFilter.FilterRootPosition の One-Euro、
+    //   1.6 Hz・beta 0.08）を通さない。女性と犬の動画では、犬が 1 コマに 15〜22 px 動く所でモデルが動く向きの後ろへ 50〜70 px（約 3 コマ）遅れ、
+    //   上の欠陥のずれを半分ほど打ち消していた（上だけを直すと遅れが尾の側へ出る）。外すとデータの位置のがたつきがそのまま出る
+    //   （この動画の犬の anchorU の 2 階差分は中央値 2 px、p99 26 px）。
+    public bool animalRootPositionUnsmoothed = false;
+    // animalHoldPoseWhileLeavingAtSide（2026-12-11、既定 OFF。上と同じ動画用。ユーザー「動画で犬がフレームから出る時にぐちゃぐちゃになるのもどうにかして」）:
+    //   動物の bbox が画面の左右の端に掛かり、その先 bodyFrameOutLeaveWithinSeconds 以内に track が消える（出ていく）間は、
+    //   端に掛かる前の最後の SMAL の向き（globalOrient）と曲げ（body_pose）を保つ（AnimalEdgeHold.partial.cs）。
+    //   女性と犬の動画の犬は f62 から右端で切れ、AniMer の向きが f66〜73 に 1 コマ 23〜170 度跳ぶ（体が裏返る）。今の既定の平滑（EMA）はこれを均して隠していたが、
+    //   候補 A（中心 5tap ＋ 補間）では跳びがそのまま出る。f74・f77 は flags 0（joints も SMAL も無い）なので姿勢の処理まで来ず、骨は前の tick のまま
+    //   （結果は保つのと同じ）。戻ってくる側（f102〜）は、この動画では 1.5 秒以内に消えないので保たない。
+    //   スライドの撮影用。ほかの動画で使う前に直すこと（2026-12-11 のコードの確かめ、Docs/tmp/thesis_slides_20261210/README.md）:
+    //   端で検出が 1 コマ抜けると「出ていく」と見なして止まる（BodyFrameOut の「すぐ戻る」の確認が無い）、戻ってすぐまた出ると古い姿勢が当たる、
+    //   判定に余裕が無く途中の 1 コマで崩れた姿勢を控え直す、保ち始めの直前の 1 コマの跳びをそのまま保つ、端に掛かっている間は毎コマ先を 45 コマ読む（meta のメモは 8 コマ）。
+    public bool animalHoldPoseWhileLeavingAtSide = false;
+    // 上の 2 つの変え方（2026-12-11 昼、既定は今の形のまま。ユーザー「両方撮って見せて」）。上が ON のときだけ効く。
+    //   animalEdgeHoldOrientationOnly: 保つのは向き（globalOrient）だけにし、脚などの曲げ（body_pose）はデータのまま動かす（①）。
+    //   animalEdgeHoldStartWidthFraction: 1 なら端に着いたコマから保つ。1 未満なら、見えている幅が端に着いたコマの幅のこの割合より細くなったコマから保つ（②）。
+    //     女性と犬の動画の犬は f62 で端に着き（幅 384 px）、向きの跳びは f66（339 px、88%）から。0.9 で f66 から保つ（この動画で当てはめた数）。
+    public bool animalEdgeHoldOrientationOnly = false;
+    [Range(0.1f, 1f)] public float animalEdgeHoldStartWidthFraction = 1f;
+    // 端から入ってくる所（2026-12-11 15 時、既定 OFF、スライドの撮影用。ユーザー「犬のframeoutとframein結局なんかぐちゃって一瞬なるの直せない？」。AnimalEdgeHold.partial.cs）:
+    //   出ていく所は、joints の無いコマ（f74・f77、flags 0）から隠す切り替えを一度足したが、f74 で一瞬で消えるので採らず消した
+    //   （ユーザー「frameoutだから，出ていくときに一瞬で消えるのは駄目じゃない？」「消すでいい」）。代わりに BodyFrameOut の
+    //   bodyFrameOutBodyReturnSkipSeconds（スライドの撮影では 0.5）で、画面の外へ歩いて出る。
+    //   animalHoldOrientationWhileEnteringAtSide: 端から入ってくる間（bbox が左右の端に掛かり、その前 bodyFrameOutLeaveWithinSeconds 以内に track が居ないコマがある）は、
+    //     その先で初めて端から離れたコマ（同じ shot、同じ秒数以内）の向き（globalOrient）を使う。曲げはデータのまま（① の入ってくる側）。
+    //     犬は f102〜120 が右端に掛かり、f121 で離れる。f102〜105 は向きが 1 コマ 20〜28 度動き、立ち上がった形・前へ突っ込む形に見えていた。
+    public bool animalHoldOrientationWhileEnteringAtSide = false;
+
     // 測定 B（2026-08-28、診断専用）: SMAL の曲げ（body_pose の寄与）を当てず、
     // bind pose を globalOrient で回しただけの姿勢にする。[ANIMALKP] を有無で比べて
     // 「形状・bind pose の不一致」と「jointFrameMap のロール未拘束」を切り分ける。

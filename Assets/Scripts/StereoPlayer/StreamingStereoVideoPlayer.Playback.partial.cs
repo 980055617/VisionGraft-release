@@ -1974,6 +1974,14 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
         else
         {
             AnimalRigCache animalCache = animalPoseApplier.PeekAnimalRigCache(instance);
+            // animalAnchorAtBodyMidpoint（2026-12-11、既定 OFF）: 配置が anchor に置くのは頭と尾の付け根の骨の中点（AlignAnimalRootToSkeleton と同じ点）。
+            if (animalAnchorAtBodyMidpoint && animalCache != null && animalCache.ready &&
+                AnimalPoseApplier.TryGetAnimalBodyMidpoint(animalCache, out Vector3 bodyMidpoint))
+            {
+                pivotName = "bodyMidpoint";
+                return bodyMidpoint;
+            }
+
             Transform placementBone = animalCache != null && animalCache.ready
                 ? AnimalPlacementBoneSelector.Select(animalCache.spine, animalCache.neck, animalCache.tailBase, animalCache.root)
                 : null;
