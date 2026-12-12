@@ -67,6 +67,21 @@ public static class ExperimentModelPresets
         // 練習（track 0 = 人、track 1 = 犬）
         new ExperimentModelPreset("bundle_tutorial.svb", 0, ExperimentModelPreset.Human, "00_Female_A_01", "08_Male_A_01"),
         new ExperimentModelPreset("bundle_tutorial.svb", 1, ExperimentModelPreset.Animal, "36_LabradorDog", "39_Lynx"),
+        // 修論発表のスライド用の女性と犬（2026-12-10、questions_2026-12-04b。実験では使わない。track 0 = 人、track 1 = 犬）。
+        // バッチの Model の押下（batchModelPresetToggleFrames）で 11-27 の動画と同じ仕組みで切り替えるために置く。犬は実験 2 の犬の組。
+        // 人は 12-10 に練習の組（00_Female_A_01 ⇄ 08_Male_A_01）で撮り、12-11 にユーザー「女性もバレーボールのやつとかの方がいいのでは」で
+        // 実験 2 のサッカーの組を逆にしたもの（胸の上の骨がある Meshy の女性 ⇄ 男性）に替えて撮る
+        new ExperimentModelPreset("bundle_dogwoman.svb", 0, ExperimentModelPreset.Human, "19_Female_Meshy_Soccer", "17_Male_Meshy"),
+        new ExperimentModelPreset("bundle_dogwoman.svb", 1, ExperimentModelPreset.Animal, "52_MeshyDog", "54_MeshyWolf"),
+        // 同じ clip に赤いボールを track 2 として足した版（D-019、2026-12-11。track 0・1 は上の版とバイト単位で同じ）。
+        // ボールは実験 2 の犬の動画と同じ組（赤いボールのモデルは無い）
+        new ExperimentModelPreset("bundle_dogwoman_ball.svb", 0, ExperimentModelPreset.Human, "19_Female_Meshy_Soccer", "17_Male_Meshy"),
+        new ExperimentModelPreset("bundle_dogwoman_ball.svb", 1, ExperimentModelPreset.Animal, "52_MeshyDog", "54_MeshyWolf"),
+        new ExperimentModelPreset("bundle_dogwoman_ball.svb", 2, ExperimentModelPreset.Else, "21_Tennis_Meshy", "27_Baseball_Meshy"),
+        // 上の版の f200 のボールの bbox だけを直した版（D-019 の f200 の直し、2026-12-11。meta.bin で違うのは f200 の track 2 の 1 件、video.mp4 は同じ）
+        new ExperimentModelPreset("bundle_dogwoman_ball_f200fix.svb", 0, ExperimentModelPreset.Human, "19_Female_Meshy_Soccer", "17_Male_Meshy"),
+        new ExperimentModelPreset("bundle_dogwoman_ball_f200fix.svb", 1, ExperimentModelPreset.Animal, "52_MeshyDog", "54_MeshyWolf"),
+        new ExperimentModelPreset("bundle_dogwoman_ball_f200fix.svb", 2, ExperimentModelPreset.Else, "21_Tennis_Meshy", "27_Baseball_Meshy"),
     };
 
     public static List<ExperimentModelPreset> ForBundle(IReadOnlyList<ExperimentModelPreset> entries, string bundleName)
