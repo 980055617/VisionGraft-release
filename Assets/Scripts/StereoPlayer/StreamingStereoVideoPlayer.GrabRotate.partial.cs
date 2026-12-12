@@ -81,17 +81,12 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
         // 掴んでいる間は掴んだ手だけを読む。指定しないと「トリガーを引いている方」を返す実装なので、
         // 掴んだまま反対の手のトリガーを引くと基準の姿勢が入れ替わり、その 1 フレームでモデルが
         // 両手の姿勢差ぶん飛ぶ（2026-09-30 の 5 回目の監査）。
-        bool hasPointer = RuntimeXrRayPickReader.TryReadPointerPose(
-            xrInputDevices,
-            grabRotateActive ? grabRotateHandCode : RuntimeXrRayPickReader.HandUnknown,
-            out Vector3 pointerLocal,
-            out Quaternion pointerLocalRotation,
-            out bool triggerPressed,
-            out int pointerHandCode);
+        // 手（ハンドトラッキング）もここで読む（2026-12-12、HandGrab.partial.cs）。掴んでいる間は掴んだ出どころだけ。
+        int read = ReadGrabPointer(out GrabPointerSample sample);
 
         // **1 フレームの読み取り失敗で離さない。** コントローラの列挙は時々空を返す。
         // 掴んでいる最中に落とすと、実機では「掴んだ瞬間に離れる」ように見える。
-        if (!hasPointer)
+        if (read == GrabPointerNone)
         {
             if (!grabRotateActive)
             {
@@ -99,21 +94,54 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
                 // 読めなかったフレームを「離した」と見なさない（上と同じ理由）。
                 grabTriggerNeedsRelease = true;
             }
+            else if (grabRotateWithHand)
+            {
+                // 手は視界の外へ出ると戻るまで読めない。しばらく待っても戻らなければ離す
+                // （離さないと動画が止まったまま、つまみを解いても戻らない）。
+                if (handGrabLostSince < 0f)
+                {
+                    handGrabLostSince = Time.unscaledTime;
+                }
+                else if (Time.unscaledTime - handGrabLostSince >= handGrabLostTimeoutSeconds)
+                {
+                    // 押していた出どころ（この手）は覚えたまま。戻ってきた手がつまんだままでも、一度離すまで数えない。
+                    EndGrabRotate($"手を見失った（{handGrabLastMiss}）");
+                    grabTriggerNeedsRelease = true;
+                }
+            }
 
             return;
         }
 
-        if (!TryResolvePointerWorldPose(pointerLocal, pointerLocalRotation, out Vector3 origin, out Quaternion rotation))
+        if (read == GrabPointerNoWorldPose)
         {
             // 同上。頭の姿勢が 1 フレーム取れなかっただけで掴みを解かない。
             if (!grabRotateActive)
             {
                 SetPointerRayVisible(false);
+                // 覚えていたコントローラをこのフレームで離していて、別の出どころがもう押しているなら、そちらを覚える。
+                // 前は全部のトリガーをまとめて見ていたので押したまま扱いだった。覚え直さないと次のフレームで
+                // その押しっぱなしが「押した瞬間」になる（12-12 の点検）。
+                if (!sample.pressed &&
+                    TryFindOtherPressedSource(sample.isHand, sample.handCode, out GrabPointerSample stillPressed))
+                {
+                    sample = stillPressed;
+                }
+
+                RememberGrabPressSource(sample);
             }
 
-            prevGrabTriggerPressed = triggerPressed;
+            prevGrabTriggerPressed = sample.pressed;
             return;
         }
+
+        // 掴んだまま見失っていた手が戻っても、つまみの猶予は延ばさない。延ばすと、掌を返して離した（見えていない）手を
+        // 戻したとき、戻した手首の向きでモデルが元の向きへ回ってから離れる（12-12 の点検）。
+        handGrabLostSince = -1f;
+        Vector3 origin = sample.origin;
+        Quaternion rotation = sample.aimRotation;
+        // 手はつまみが外れても handGrabReleaseGraceSeconds の間は押したまま（TryReadHandGrabPointer）。
+        bool triggerPressed = sample.pressed;
 
         // **パネルを指している間だけ掴まない。**
         // 以前はパネルが開いていたら一律で掴めなくしていたが、それだと
@@ -133,16 +161,30 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
         {
             SetPointerRayVisible(false);
             prevGrabTriggerPressed = triggerPressed;
+            RememberGrabPressSource(sample);
             // パネルを押すためのトリガーなので、離すまで掴みの押下として数えない。
-            grabTriggerNeedsRelease = true;
+            // **手は押していないときは立てず、離したら解く**（12-12）。手は左右とも読めるので、休めている片手のレイが
+            // パネルに載っているだけで立ち、もう片方の手のつまみが離すまで数えられなくなっていた。
+            // 押していない標本が来るのは、読める出どころがどれも押していないとき（押している出どころを先に返すため）。
+            // コントローラは実験で使う入力なので、監査済みの元の動き（パネル上では常に立てる）のままにする。
+            grabTriggerNeedsRelease = triggerPressed || !sample.isHand;
+
             return;
         }
 
         // どこを指しているかを見せる。これが無いと 0.2m のモデルは狙えない。
         UpdatePointerRay(origin, rotation * Vector3.forward, triggerPressed);
 
-        bool pressedThisFrame = triggerPressed && !prevGrabTriggerPressed;
+        // 押した瞬間は本当に押しているフレームでだけ数える。手はつまみを離しても猶予の間 pressed が残るので、
+        // 読み取りの隙間で prev が false になると、離した手でも「押した瞬間」になっていた（12-12 の点検）。
+        bool pressedThisFrame = triggerPressed && !prevGrabTriggerPressed && sample.pressedNow &&
+                                !IsHandPinchContinuation(sample);
         prevGrabTriggerPressed = triggerPressed;
+        // 掴んでいる間は掴んだ出どころを覚えたまま（離したときに下で忘れる）。
+        if (!grabRotateActive)
+        {
+            RememberGrabPressSource(sample);
+        }
 
         // 一度離すまで押下を数えない（別の用途で引かれていたトリガー）。
         if (grabTriggerNeedsRelease)
@@ -157,19 +199,39 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
 
         if (!triggerPressed)
         {
-            EndGrabRotate();
+            if (grabRotateActive)
+            {
+                EndGrabRotate(grabRotateWithHand ? "つまみを離した" : "トリガーを離した");
+                // 掴んでいた出どころを離したとき、別の出どころがもう押していたら、それは一度離すまで数えない
+                // （押し直していないのに次のフレームで 2 回目の掴みが始まる。コントローラ 2 本でも前から同じだった）。
+                // その出どころを覚えておく。覚えないと、次のフレームでそれが 1 フレーム読めないだけで
+                // 「一度離すまで」が解けてしまう（12-12 の点検）。
+                if (TryFindOtherPressedSource(sample.isHand, sample.handCode, out GrabPointerSample stillPressed))
+                {
+                    grabTriggerNeedsRelease = true;
+                    RememberGrabPressSource(stillPressed);
+                }
+                else
+                {
+                    RememberGrabPressSource(sample);
+                }
+            }
+
             return;
         }
 
         if (pressedThisFrame && !grabRotateActive)
         {
-            TryBeginGrabRotate(origin, rotation, pointerHandCode);
+            TryBeginGrabRotate(origin, rotation, sample.grabRotation, sample.handCode, sample.isHand);
             return;
         }
 
-        if (grabRotateActive)
+        // 回すのは本当に押しているフレームだけ。手はつまみを離しても猶予の間は掴んだままだが、その間の手首の動きは
+        // 掛けない。掛けると、離してすぐ手首を戻す（ラチェットのような）動きで回した分が戻る（12-12 の点検）。
+        // 指が隠れてつまみが一瞬外れた間はモデルが止まり、戻ったフレームで掴み始めからの差まで追いつく（回転は失われない）。
+        if (grabRotateActive && sample.pressedNow)
         {
-            ApplyGrabRotate(rotation);
+            ApplyGrabRotate(sample.grabRotation);
         }
     }
 
@@ -286,19 +348,22 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
     }
 
 
-    private void TryBeginGrabRotate(Vector3 origin, Quaternion rotation, int beganWithHandCode)
+    // rotation はレイの向き（対象を探す）、grabRotation は回す量の基準（コントローラは同じもの、手は手首の向き）。
+    private void TryBeginGrabRotate(
+        Vector3 origin, Quaternion rotation, Quaternion grabRotation, int beganWithHandCode, bool withHand)
     {
         Vector3 direction = rotation * Vector3.forward;
+        string input = withHand ? "hand" : "controller";
 
         if (!TryResolveTrackFromRay(origin, direction, out uint trackId, out string how))
         {
             Debug.Log(
-                $"[GRAB] 対象が見つかりません origin={origin:F3} dir={direction:F3} " +
+                $"[GRAB] 対象が見つかりません input={input} origin={origin:F3} dir={direction:F3} " +
                 $"instances={trackInstances.Count}");
             return;
         }
 
-        Debug.Log($"[GRAB] 対象は track={trackId}（{how}）");
+        Debug.Log($"[GRAB] 対象は track={trackId}（{how}） input={input}");
 
         // 掴んでいる間は動画を止める（向きを合わせるため）。**離したら戻す。**戻さないと、被験者が
         // モデルの方を向いてトリガーを引いただけで動画が止まったままになり、自分で A を押すまで静止画で、
@@ -308,8 +373,10 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
         grabRotateActive = true;
         grabRotateStartedAt = Time.unscaledTime;
         grabRotateHandCode = beganWithHandCode;
+        grabRotateWithHand = withHand;
+        handGrabLostSince = -1f;
         grabRotateTrackId = trackId;
-        grabRotateStartPointerRotation = rotation;
+        grabRotateStartPointerRotation = grabRotation;
         GetManualRotationForTrack(trackId, out grabRotateStartYaw, out grabRotateStartPitch, out grabRotateStartRoll);
 
         // 掴んだ対象を、回転・モデル変更の対象にも合わせる。別々だと混乱する。
@@ -317,7 +384,7 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
         runtimeModelPickerTrackId = (int)trackId;
         runtimeModelPickerPreferredTrackId = (int)trackId;
 
-        Debug.Log($"[GRAB] 掴んだ track={trackId} yaw={grabRotateStartYaw:F1} pitch={grabRotateStartPitch:F1} roll={grabRotateStartRoll:F1}");
+        Debug.Log($"[GRAB] 掴んだ track={trackId} yaw={grabRotateStartYaw:F1} pitch={grabRotateStartPitch:F1} roll={grabRotateStartRoll:F1} input={input}");
     }
 
 
@@ -383,15 +450,18 @@ public partial class StreamingStereoVideoPlayer : MonoBehaviour
 
         PersistManualYaw(grabRotateTrackId);
         UpdateRuntimeTrackRotationUiState();
+        string input = grabRotateWithHand ? "hand" : "controller";
         Debug.Log(
             $"[GRAB] 離した track={grabRotateTrackId} yaw={yaw:F1} pitch={pitch:F1} roll={roll:F1} " +
-            $"理由={grabRotateEndReason} 掴んでいた時間={(Time.unscaledTime - grabRotateStartedAt):F2}秒");
+            $"理由={grabRotateEndReason} 掴んでいた時間={(Time.unscaledTime - grabRotateStartedAt):F2}秒 input={input}");
         // dyaw = 掴み始めからの yaw の変化（2026-10-10）。練習 4/4 は体が付いて回る yaw の回転だけを数える（ExperimentTutorial）。
+        // input = 掴んだのがコントローラか手か（2026-12-12）。ExperimentTutorial は空白区切りで読むので末尾に足しても壊れない。
         ExperimentLog.Operation(
             "change_rotation",
             $"track={grabRotateTrackId} op=grab yaw={ExperimentCsv.Format(yaw)} " +
             $"pitch={ExperimentCsv.Format(pitch)} roll={ExperimentCsv.Format(roll)} " +
-            $"frame={GetCurrentPlaybackFrame()} dyaw={ExperimentCsv.Format(Mathf.DeltaAngle(grabRotateStartYaw, yaw))}");
+            $"frame={GetCurrentPlaybackFrame()} dyaw={ExperimentCsv.Format(Mathf.DeltaAngle(grabRotateStartYaw, yaw))} " +
+            $"input={input}");
 
         ResumeVideoAfterGrabRotate();
     }
